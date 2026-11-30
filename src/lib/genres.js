@@ -1,9 +1,9 @@
 // Канонические жанры сайта и алиасы для нормализации внешних источников.
-// Модуль используется и фронтендом (app.jsx), и импортёром data/games.json,
+// Модуль используется и фронтендом, и импортёром data/games.json,
 // поэтому здесь не должно быть DOM/React-зависимостей.
 
 export const GENRE_RULES = [
-  { label: "РПГ", aliases: "rpg, ролев" },
+  { label: "РПГ", aliases: "rpg, ролев, action rpg, action-rpg, экшен рпг, экшен-рпг, экшн рпг, экшн-рпг, arpg, арпг" },
   { label: "Экшен", aliases: "экшн, action" },
   { label: "Инди", aliases: "indie, индю" },
   { label: "Хоррор", aliases: "horror, ужас, страш, страх" },
@@ -14,7 +14,7 @@ export const GENRE_RULES = [
   { label: "Кооператив", aliases: "кооп, coop, co-op, совместн" },
   { label: "Головоломка", aliases: "головолом, пазл, puzzle" },
   { label: "Фэнтези", aliases: "фентези, fantasy" },
-  { label: "Открытый мир", aliases: "открыт, open, мир" },
+  { label: "Открытый мир", aliases: "открытый мир, открытым миром, open world, open-world, openworld" },
   { label: "Стелс", aliases: "stealth" },
   { label: "Соулс-лайк", aliases: "соулс, souls, сосалик" },
   { label: "Киберпанк", aliases: "cyberpunk" },
@@ -24,7 +24,7 @@ export const GENRE_RULES = [
   { label: "QTE", aliases: "qte, quick" },
   { label: "Научная фантастика", aliases: "фантасти, scifi, sci-fi, научн, скайфай" },
   { label: "Постапокалипсис", aliases: "постапокалип, постап, postap" },
-  { label: "Интерактивное кино", aliases: "интер, кино, inter" },
+  { label: "Интерактивное кино", aliases: "интерактивное кино, интерактивн, кино, interactive movie, interactive drama, interactive fiction" },
 ];
 
 export const normalizeGenreText = (value) =>

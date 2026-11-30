@@ -4,10 +4,14 @@
 // конвертация римских/арабских цифр (например, V <-> 5, II <-> 2).
 
 export const normalizeSearchPart = (value) =>
-  String(value ?? '').toLowerCase().replace(/ё/g, 'е').trim();
+  String(value ?? '')
+    .replace(/[\u00C0-\u024F]/g, ch => ch.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .trim();
 
 export const splitSearchWords = (value) =>
-  normalizeSearchPart(value).split(/[^a-zа-я0-9]+/i).filter(Boolean);
+  normalizeSearchPart(value).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 export const hasWordPrefixMatch = (words, token) => {
   const subTokens = Array.isArray(token) ? token : splitSearchWords(token);
@@ -49,7 +53,8 @@ const EDITION_STOP_WORDS = new Set([
   'cut',
   'goty',
   'enhanced',
-  'complete'
+  'complete',
+  'ultimate'
 ]);
 
 const LEADING_ARTICLES = new Set(['the', 'a', 'an']);
@@ -66,7 +71,8 @@ export const GAME_ALIAS_RULES = [
   { match: 'thronebreaker', aliases: 'кровная вражда, гвинт, gwent' },
 
   // Red Dead Redemption
-  { match: 'red dead', aliases: 'rdr, rdr2, рдр, рдр2, ред дед, редемпшен, редемпшн, артур морган, датч, ковбои' },
+  { match: 'red dead', aliases: 'rdr, рдр, ред дед, редемпшен, редемпшн, ковбои' },
+  { match: 'red dead 2', aliases: 'rdr2, рдр2, артур морган, датч' },
 
   // Grand Theft Auto
   { match: 'grand theft auto', aliases: 'gta, гта, гранд зефт авто' },
@@ -188,8 +194,8 @@ export const GAME_ALIAS_RULES = [
   { match: 'atomic heart', aliases: 'атомик харт, атомное сердце, майор нечаев, п3, близняшки, ah, ах' },
 
   // Playdead (Inside, Limbo)
-  { match: 'inside', aliases: 'инсайд, внутри' },
-  { match: 'limbo', aliases: 'лимбо, лимб' },
+  { match: 'inside', exact: true, aliases: 'инсайд, внутри' },
+  { match: 'limbo', exact: true, aliases: 'лимбо, лимб' },
 
   // Inscryption
   { match: 'inscryption', aliases: 'инскрипшен, инскрипшн, леший' },
@@ -198,7 +204,9 @@ export const GAME_ALIAS_RULES = [
   { match: 'hellblade', aliases: 'хеллблейд, хелблейд, сенуа, жертва сенуа' },
 
   // A Plague Tale
-  { match: 'plague tale', aliases: 'плейг тейл, плаг тейл, чумная сказка, невинность, реквием, амиция, гюго, apt' },
+  { match: 'plague tale', aliases: 'плейг тейл, плаг тейл, чумная сказка, амиция, гюго, apt' },
+  { match: 'plague tale innocence', aliases: 'невинность, apt1' },
+  { match: 'plague tale requiem', aliases: 'реквием, apt2' },
 
   // Scorn
   { match: 'scorn', aliases: 'скорн' },
@@ -214,7 +222,7 @@ export const GAME_ALIAS_RULES = [
   { match: 'far cry 3', aliases: 'ваас, безумие, джейсон броуди, fc3, фк3' },
 
   // Stray
-  { match: 'stray', aliases: 'стрей, стрэй, бродяга, кот, котик' },
+  { match: 'stray', exact: true, aliases: 'стрей, стрэй, бродяга, кот, котик' },
 
   // Lies of P
   { match: 'lies of p', aliases: 'лайс оф пи, лайз оф пи, ложь пи, пиноккио, lop, лоп' },
@@ -251,7 +259,7 @@ export const GAME_ALIAS_RULES = [
   { match: 'assassin creed', aliases: 'ассасин, ассасинс крид, ac, ак' },
   { match: 'kingdom come', aliases: 'кингдом кам, индржих, генри, богемия, kcd, ккд' },
   { match: 'death stranding', aliases: 'дез стрендинг, дес стрендинг, сэм бриджес, кодзима, курьер' },
-  { match: 'control', aliases: 'контрол, джесси фейден, фбк' },
+  { match: 'control', exact: true, aliases: 'контрол, джесси фейден, фбк' },
   { match: 'max payne', aliases: 'макс пейн, макс пэйн, mp, мп' },
   { match: 'subnautica', aliases: 'сабнатика, сабнавтика' },
   { match: 'disco elysium', aliases: 'диско элизиум, гарри дюбуа, ким кицураги, de' },
@@ -266,19 +274,26 @@ export const GAME_ALIAS_RULES = [
   { match: 'until dawn', aliases: 'антил даун, дожить до рассвета, ud' }
 ];
 
+const toAcronymToken = (word) => {
+  if (/^\d+$/.test(word)) return word;
+  if (ROMAN_TO_ARABIC[word] && word.length > 1) return word;
+  return word[0];
+};
+
 const addAcronymVariants = (words, targetSet) => {
   if (words.length < 2) return;
-  const full = words.map(w => (/^\d+$/.test(w) ? w : w[0])).join('');
+  const full = words.map(toAcronymToken).join('');
   if (full.length >= 2) targetSet.add(full);
 
-  // Вариант без 'part' (например, The Last of Us Part II -> tlou2)
+  // Вариант без 'part' / 'season' (например, The Last of Us Part II -> tlou2, tlouii)
   const withoutPart = words.filter(w => w !== 'part' && w !== 'season');
   if (withoutPart.length >= 2 && withoutPart.length !== words.length) {
-    const acronymNoPart = withoutPart.map(w => (/^\d+$/.test(w) ? w : w[0])).join('');
+    const acronymNoPart = withoutPart.map(toAcronymToken).join('');
     if (acronymNoPart.length >= 2) targetSet.add(acronymNoPart);
   }
 };
 
+const MAX_SEARCH_CACHE_SIZE = 2000;
 const searchCache = new Map();
 
 export const getGameSearchData = (game) => {
@@ -341,12 +356,14 @@ export const getGameSearchData = (game) => {
 
   // 3. Применение словаря алиасов и народных названий
   const normalizedJoinedTitle = rawTitleWords.join(' ');
+  const normalizedCoreTitle = rawCoreWords.join(' ');
   const matchableWordSet = new Set([...rawTitleWords, ...arabicTitleWords]);
   for (const rule of GAME_ALIAS_RULES) {
     const requiredWords = splitSearchWords(rule.match);
     if (!requiredWords.length) continue;
+    const requiredJoined = requiredWords.join(' ');
     const isMatch = rule.exact
-      ? normalizedJoinedTitle === requiredWords.join(' ')
+      ? (normalizedJoinedTitle === requiredJoined || normalizedCoreTitle === requiredJoined)
       : requiredWords.every(req => matchableWordSet.has(req));
     if (!isMatch) continue;
 
@@ -356,14 +373,16 @@ export const getGameSearchData = (game) => {
       if (!words.length) continue;
       for (const w of words) {
         expandedSet.add(w);
-        // Склеиваем однословные алиасы с номером части (например, "ведьмак" + "3" -> "ведьмак3", "рдр" + "2" -> "рдр2")
-        for (const num of numberTokens) {
-          if (!w.endsWith(num)) {
-            expandedSet.add(`${w}${num}`);
+      }
+      // Склеиваем только однословные алиасы без цифр с номером части (например, "ведьмак" + "3" -> "ведьмак3", "рдр" + "2" -> "рдр2")
+      if (words.length === 1) {
+        const singleWord = words[0];
+        if (!/\d/.test(singleWord)) {
+          for (const num of numberTokens) {
+            expandedSet.add(`${singleWord}${num}`);
           }
         }
-      }
-      if (words.length > 1) {
+      } else {
         expandedSet.add(words.join(''));
       }
     }
@@ -373,6 +392,10 @@ export const getGameSearchData = (game) => {
     titleWords: Array.from(expandedSet),
     devWords
   };
+  if (searchCache.size >= MAX_SEARCH_CACHE_SIZE) {
+    const oldestKey = searchCache.keys().next().value;
+    if (oldestKey !== undefined) searchCache.delete(oldestKey);
+  }
   searchCache.set(cacheKey, result);
   return result;
 };

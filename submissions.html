@@ -1,19 +1,37 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Мои заявки — Zvux Good Games</title>
   <link rel="icon" type="image/svg+xml" href="/favicons/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="style"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+    media="print" onload="this.media='all'">
+  <noscript>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
+  </noscript>
 </head>
+
 <body data-page="submissions">
   <script>
-    const savedTheme = localStorage.getItem('theme');
-    document.documentElement.classList.toggle('dark', savedTheme === 'dark');
-    if (savedTheme === 'dark') document.body.classList.add('dark');
+    try {
+      const savedTheme = localStorage.getItem('theme');
+      document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+      if (savedTheme === 'dark') document.body.classList.add('dark');
+    } catch (_) { }
   </script>
-  <div id="root"><div class="catalog-loader-container" role="status" aria-label="Загрузка заявок"><div class="catalog-spinner"></div></div></div>
-  <script type="module" src="/app.jsx"></script>
+  <div id="root">
+    <div class="catalog-loader-container" role="status" aria-label="Загрузка заявок">
+      <div class="catalog-spinner"></div>
+    </div>
+  </div>
+  <script type="module" src="/src/entries/submissions.jsx"></script>
 </body>
+
 </html>

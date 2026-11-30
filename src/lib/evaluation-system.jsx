@@ -1,5 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useScrollLock, useFocusTrap, useConfirmDialog } from './ui-a11y.jsx';
+import { getEvaluationStorageKey } from './format.js';
+import { siteSupabase } from './supabase.js';
+
+export { useScrollLock, getEvaluationStorageKey };
 
 export const EVALUATION_CRITERIA = [
   {
@@ -44,10 +49,6 @@ export const EVALUATION_CRITERIA = [
   }
 ];
 
-export const getEvaluationStorageKey = (userId) => {
-  return 'site_evaluation_system_' + (userId || 'guest');
-};
-
 export const getStoredEvaluationSystem = (userId) => {
   try {
     const key = getEvaluationStorageKey(userId);
@@ -58,7 +59,6 @@ export const getStoredEvaluationSystem = (userId) => {
     }
   } catch (_) { }
 
-  // Fallback to guest key if user key is not found
   if (userId) {
     try {
       const guestRaw = localStorage.getItem('site_evaluation_system_guest');
@@ -82,14 +82,12 @@ export const saveStoredEvaluationSystem = async (client, userId, data) => {
     }
   } catch (_) { }
 
-  // Dispatch custom event for real-time reactivity in active tabs/components
   try {
     window.dispatchEvent(new CustomEvent('site:evaluation_system_updated', {
       detail: data || {}
     }));
   } catch (_) { }
 
-  // Sync to Supabase user_metadata if client and user session exist
   if (client?.auth && userId) {
     try {
       await client.auth.updateUser({
@@ -100,7 +98,6 @@ export const saveStoredEvaluationSystem = async (client, userId, data) => {
     }
   }
 
-  // Also sync to public profiles table if evaluation_system column exists
   if (client && userId) {
     try {
       const { error: profileError } = await client.from('profiles').update({
@@ -139,26 +136,6 @@ export const hasEvaluationSystem = (system) => {
   return Object.values(system).some(v => typeof v === 'string' && v.trim().length > 0);
 };
 
-let activeScrollLocks = 0;
-let savedDocumentOverflow = '';
-
-export const useScrollLock = (locked) => {
-  useEffect(() => {
-    if (!locked) return undefined;
-    if (activeScrollLocks === 0) {
-      savedDocumentOverflow = document.documentElement.style.overflow;
-      document.documentElement.style.overflow = 'hidden';
-    }
-    activeScrollLocks += 1;
-    return () => {
-      activeScrollLocks = Math.max(0, activeScrollLocks - 1);
-      if (activeScrollLocks === 0) {
-        document.documentElement.style.overflow = savedDocumentOverflow;
-      }
-    };
-  }, [locked]);
-};
-
 export const EvaluationSystemModal = ({ isOpen, onClose, user, onSave }) => {
   useScrollLock(isOpen);
   const [criteriaValues, setCriteriaValues] = useState({});
@@ -166,13 +143,22 @@ export const EvaluationSystemModal = ({ isOpen, onClose, user, onSave }) => {
   const [statusMessage, setStatusMessage] = useState('');
   const [statusError, setStatusError] = useState(false);
   const modalRef = useRef(null);
+  const closeTimerRef = useRef(null);
+  const { confirm, confirmModal, isConfirmOpen } = useConfirmDialog();
+
+  useFocusTrap(modalRef, isOpen && !isConfirmOpen);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      return undefined;
+    }
     setStatusMessage('');
     setStatusError(false);
 
-    // Initial load from local storage or user metadata
     const stored = getStoredEvaluationSystem(user?.id);
     if (stored) {
       setCriteriaValues(stored);
@@ -181,10 +167,16 @@ export const EvaluationSystemModal = ({ isOpen, onClose, user, onSave }) => {
     } else {
       setCriteriaValues({});
     }
+    return () => {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
   }, [isOpen, user]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || isConfirmOpen) return undefined;
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
@@ -193,7 +185,7 @@ export const EvaluationSystemModal = ({ isOpen, onClose, user, onSave }) => {
     };
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [isOpen, onClose]);
+  }, [isOpen, isConfirmOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -205,8 +197,14 @@ export const EvaluationSystemModal = ({ isOpen, onClose, user, onSave }) => {
     }));
   };
 
-  const handleClearAll = () => {
-    if (window.confirm('Очистить все поля системы оценивания?')) {
+  const handleClearAll = async () => {
+    const ok = await confirm({
+      title: 'Очистить систему оценивания?',
+      message: 'Все заполненные критерии будут очищены.',
+      confirmLabel: 'Очистить',
+      danger: true
+    });
+    if (ok) {
       setCriteriaValues({});
     }
   };
@@ -224,12 +222,14 @@ export const EvaluationSystemModal = ({ isOpen, onClose, user, onSave }) => {
         if (val) cleaned[item.key] = val;
       }
 
-      const activeUserId = user?.id || (await window.siteSupabase?.auth?.getUser())?.data?.user?.id;
-      await saveStoredEvaluationSystem(window.siteSupabase, activeUserId, cleaned);
+      const activeUserId = user?.id || (await siteSupabase?.auth?.getUser())?.data?.user?.id;
+      await saveStoredEvaluationSystem(siteSupabase, activeUserId, cleaned);
       setStatusMessage('Система оценивания сохранена!');
       if (onSave) onSave(cleaned);
 
-      setTimeout(() => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = setTimeout(() => {
+        closeTimerRef.current = null;
         onClose();
       }, 700);
     } catch (err) {
@@ -246,7 +246,6 @@ export const EvaluationSystemModal = ({ isOpen, onClose, user, onSave }) => {
       className="evaluation-modal-backdrop"
       onClick={onClose}
       onPointerDown={(e) => e.stopPropagation()}
-      aria-hidden="true"
     >
       <div
         className="evaluation-modal"
@@ -254,6 +253,7 @@ export const EvaluationSystemModal = ({ isOpen, onClose, user, onSave }) => {
         role="dialog"
         aria-modal="true"
         aria-labelledby="eval-modal-title"
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         onPointerDown={(e) => e.stopPropagation()}
       >
@@ -338,6 +338,7 @@ export const EvaluationSystemModal = ({ isOpen, onClose, user, onSave }) => {
           </div>
         </form>
       </div>
+      {confirmModal}
     </div>
   );
 

@@ -2,7 +2,7 @@
   "name": "Zvux Good Games",
   "short_name": "Zvux Games",
   "description": "Персональный каталог видеоигр с подробными оценками, жанровыми фильтрами и возможностью делиться своими отзывами",
-  "start_url": "./",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#111113",
   "theme_color": "#111113",
@@ -15,13 +15,20 @@
     {
       "src": "/favicons/apple-touch-icon.png",
       "sizes": "180x180",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "/favicons/favicon-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/favicons/favicon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

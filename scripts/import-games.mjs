@@ -9,7 +9,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
-import { GENRES, canonicalizeGenres } from '../genres.js';
+import { GENRES, canonicalizeGenres } from '../src/lib/genres.js';
 
 const projectRoot = resolveProjectRoot();
 const DEFAULT_FILE = path.join(projectRoot, 'data', 'games.json');
@@ -54,6 +54,8 @@ async function loadDotEnv() {
     let value = match[2].trim();
     if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
       value = value.slice(1, -1);
+    } else {
+      value = value.replace(/\s+#.*$/, '').trim();
     }
     if (!process.env[key]) process.env[key] = value;
   }
@@ -97,7 +99,7 @@ function normalizeStudio(value) {
 
 function normalizeYear(value) {
   if (value === null || value === undefined || value === '') return { year: null, problem: '' };
-  const match = String(value).match(/\b(19|20)\d{2}\b/);
+  const match = String(value).match(/\b(?:19\d{2}|20\d{2}|2100)\b/);
   if (!match) return { year: null, problem: `не удалось разобрать год «${value}»` };
   const year = Number(match[0]);
   if (year < 1950 || year > 2100) return { year: null, problem: `год вне диапазона 1950–2100: ${value}` };
@@ -126,6 +128,7 @@ function normalizeDataset(items) {
   const problems = [];
   const unmappedCounter = new Map();
   const slugCounter = new Map();
+  const usedSlugs = new Set();
   const identitySeen = new Map();
   let missingYear = 0;
   let missingStudio = 0;
@@ -173,12 +176,19 @@ function normalizeDataset(items) {
       slug = slugify(yearResult.year ? `${title} ${yearResult.year}` : title) || `game-${index + 1}`;
     }
     if (!slug) slug = `game-${index + 1}`;
-    const slugUsage = slugCounter.get(slug) || 0;
-    slugCounter.set(slug, slugUsage + 1);
-    if (slugUsage > 0) {
-      problems.push(`«${title}»: одинаковый id/slug «${slug}», добавлен суффикс -${slugUsage + 1}`);
-      slug = `${slug}-${slugUsage + 1}`;
+    const baseSlug = slug;
+    let suffix = slugCounter.get(baseSlug) || 1;
+    let uniqueSlug = baseSlug;
+    while (usedSlugs.has(uniqueSlug)) {
+      suffix += 1;
+      uniqueSlug = `${baseSlug}-${suffix}`;
     }
+    if (uniqueSlug !== baseSlug) {
+      problems.push(`«${title}»: одинаковый id/slug «${baseSlug}», добавлен суффикс -${suffix}`);
+    }
+    slugCounter.set(baseSlug, suffix);
+    usedSlugs.add(uniqueSlug);
+    slug = uniqueSlug;
 
     rows.push({
       slug,
@@ -256,6 +266,7 @@ async function runImport(rows) {
   const { data: relink, error: relinkError } = await client.rpc('relink_games_to_catalog');
   if (relinkError) {
     console.warn(`Связать карточки не удалось: ${relinkError.message}`);
+    process.exitCode = 1;
     return;
   }
   console.log(`Карточки связаны: ${relink?.cards ?? 0}, заявки: ${relink?.submissions ?? 0}, заглушек создано: ${relink?.stubs ?? 0}.`);

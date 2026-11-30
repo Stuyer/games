@@ -6,7 +6,6 @@ import react from '@vitejs/plugin-react';
 const root = resolve(import.meta.dirname);
 const staticEntries = [
   'favicons',
-  'svg',
   'robots.txt',
   'site.webmanifest',
   'sitemap.xml',
@@ -24,9 +23,6 @@ function copyStaticSiteFiles() {
         const source = resolve(root, entry);
         if (existsSync(source)) cpSync(source, resolve(output, entry), { recursive: true });
       }
-      const faviconsSource = resolve(root, 'favicons');
-      const assetsFavicons = resolve(output, 'assets/favicons');
-      if (existsSync(faviconsSource)) cpSync(faviconsSource, assetsFavicons, { recursive: true });
     }
   };
 }
