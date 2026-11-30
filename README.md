@@ -163,30 +163,34 @@
 ## Структура проекта
 
 ```text
+├── src/
+│   ├── entries/                 # Точки входа MPA-страниц (index, stats, add-game, submissions, render-error)
+│   ├── pages/                   # Основные страницы (CatalogPage, StatsPage, AddGamePage, UserSubmissionsPage)
+│   ├── components/              # UI-компоненты (Card, GameModal, CompareModal, RouletteModal, LibraryDrawer и др.)
+│   ├── lib/                     # Общие модули (supabase, genres, game-aliases, game-submission, cover-cache,
+│   │                            #   evaluation-system, chart-radar, chart-stats, stats-utils, format, constants, ui-a11y)
+│   └── styles/                  # Модульные стили (tokens, layout, catalog, modals, stats, add-game, submissions)
 ├── data/
-│   ├── screenshots/             # Скриншоты для README     
+│   ├── screenshots/             # Скриншоты для README
 │   └── games.json               # Единый версионируемый справочник игр (источник для импорта)
 ├── moderation/
 │   ├── index.html               # Точка входа панели модерации (/moderation)
 │   ├── moderation.js            # Логика очереди модерации заявок
 │   └── moderation.css           # Стили панели модерации
-├── favicons/                    # Иконки приложения и манифест
-├── svg/                         # Векторная графика шапки и навигации
+├── favicons/                    # Иконки приложения
 ├── scripts/
 │   └── import-games.mjs         # CLI-скрипт валидации и синхронизации games.json с Supabase
 ├── supabase/
 │   └── migrations/              # SQL-миграции схемы БД, триггеров, RPC и политик RLS
+├── tests/
+│   └── unit.test.mjs            # Юнит-тесты основных утилит (genres, game-aliases, format, stats-utils, cover-cache)
 ├── index.html                   # Главная страница каталога (/)
 ├── add-game.html                # Страница добавления и редактирования игры (/add-game)
 ├── stats.html                   # Страница статистики и аналитики (/stats)
 ├── submissions.html             # Страница истории заявок пользователя (/submissions)
-├── app.jsx                      # Основное приложение и UI-компоненты
-├── game-aliases.js              # Индекс синонимов, аббревиатур и префиксного поиска игр
-├── genres.js                    # Канонические 22 жанра и словарь их синонимов
-├── game-submission.js           # Клиентская подготовка обложек и отправка карточек
-├── cover-cache.js               # Кэширование обложек и signed URL в IndexedDB
-├── style.css                    # Стили приложения, темы и адаптивная вёрстка (Mobile — 4K)
-└── vite.config.js               # Конфигурация сборщика и чистых маршрутов
+├── supabase-config.js           # Конфигурация подключения к Supabase
+├── site.webmanifest             # Манифест веб-приложения
+└── vite.config.js               # Конфигурация сборщика, чанков и чистых маршрутов
 ```
 
 ---
