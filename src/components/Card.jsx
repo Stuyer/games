@@ -243,7 +243,9 @@ export const Card = memo(forwardRef(({
       aria-label={isReorderMode ? (isGroupMovable ? `Переместить карточку игры ${game.title} (стрелки влево/вправо или перетаскивание)` : `Карточка игры ${game.title}`) : `Открыть карточку игры ${game.title}`}
       title={isReorderMode ? (isGroupMovable ? `Перетащить карточку игры ${game.title}` : undefined) : `Открыть карточку игры ${game.title}`}
       transition={{
-        layout: { type: 'spring', stiffness: 220, damping: 28, mass: 1.3 },
+        layout: view === 'list'
+          ? { type: 'spring', stiffness: 220, damping: 32, mass: 1.2 }
+          : { type: 'spring', stiffness: 220, damping: 28, mass: 1.3 },
         opacity: { duration: 0.3, ease: 'easeOut' },
         scale: { duration: 0.3, ease: 'easeOut' }
       }}

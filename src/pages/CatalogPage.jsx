@@ -1677,7 +1677,9 @@ export const CatalogPage = ({
                     onWheel={(e) => e.stopPropagation()}
                   >
                     <h2>{RATING_INFO.title}</h2>
-                    <InfoFormattedText className="rating-info-text rating-info-usage-text">{RATING_INFO.text}</InfoFormattedText>
+                    <InfoFormattedText className="rating-info-text rating-info-usage-text">
+                      {isMobile ? RATING_INFO.mobileText : RATING_INFO.desktopText}
+                    </InfoFormattedText>
                     <InfoFormattedText className="rating-info-note">{RATING_INFO.note}</InfoFormattedText>
                   </div>
                 )}
@@ -1688,8 +1690,8 @@ export const CatalogPage = ({
                   <button
                     type="button"
                     className={`site-header-ib site-header-share-btn ${shareCopied ? 'copied' : ''}`}
-                    aria-label={shareCopied ? 'Ссылка скопирована' : 'Поделиться библиотекой'}
-                    title={shareCopied ? 'Ссылка скопирована' : 'Поделиться библиотекой'}
+                    aria-label={shareCopied ? 'Ссылка скопирована' : 'Скопировать ссылку на библиотеку'}
+                    title={shareCopied ? 'Ссылка скопирована' : 'Скопировать ссылку на библиотеку'}
                     onClick={handleShareLibrary}
                   >
                     {shareCopied ? (
@@ -1698,9 +1700,8 @@ export const CatalogPage = ({
                       </svg>
                     ) : (
                       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
-                        <polyline points="16 6 12 2 8 6" />
-                        <line x1="12" y1="2" x2="12" y2="15" />
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
                       </svg>
                     )}
                   </button>
